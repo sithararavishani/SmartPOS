@@ -1,8 +1,10 @@
 const Product = require('../models/Product');
+const logAudit = require('../utils/logAudit');
 
 const createProduct = async (req, res) => {
   try {
     const product = await Product.create(req.body);
+    await logAudit(req, 'CREATE', 'Product', product._id, `Created product ${product.name}`);
     res.status(201).json(product);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -42,6 +44,7 @@ const getProductById = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
+    await logAudit(req, 'UPDATE', 'Product', product._id, `Updated product ${product.name}`);
     res.json(product);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -57,6 +60,7 @@ const updateProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
+    await logAudit(req, 'UPDATE', 'Product', product._id, `Updated product ${product.name}`);
     res.json(product);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -69,6 +73,7 @@ const deleteProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
+    await logAudit(req, 'DELETE', 'Product', product._id, `Deleted product ${product.name}`);
     res.json({ message: 'Product deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -1,6 +1,7 @@
 const Purchase = require('../models/Purchase');
 const Product = require('../models/Product');
 const StockLog = require('../models/StockLog');
+const logAudit = require('../utils/logAudit');
 
 const createPurchase = async (req, res) => {
   try {
@@ -39,6 +40,14 @@ const createPurchase = async (req, res) => {
       purchaseDate: purchaseDate || Date.now(),
       createdBy: req.user._id,
     });
+
+    await logAudit(
+      req,
+      'CREATE',
+      'Purchase',
+      purchase._id,
+      `Created purchase for $${computedTotal.toFixed(2)}`
+    );
 
     res.status(201).json(purchase);
   } catch (error) {

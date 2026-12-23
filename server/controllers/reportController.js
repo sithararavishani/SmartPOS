@@ -1,6 +1,8 @@
+const { Parser } = require('json2csv');
 const Sale = require('../models/Sale');
 const Product = require('../models/Product');
 const Customer = require('../models/Customer');
+const AuditLog = require('../models/AuditLog');
 
 const getDashboardStats = async (req, res) => {
   try {
@@ -175,10 +177,106 @@ const getLowStockReport = async (req, res) => {
   }
 };
 
+const exportSalesCsv = async (req, res) => {
+  try {
+    const { period = 'daily' } = req.query;
+    const now = new Date();
+    let startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (period === 'weekly') {
+      startDate.setDate(startDate.getDate() - 7);
+    } else if (period === 'monthly') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+
+    const sales = await Sale.find({ createdAt: { $gte: startDate } })
+      .populate('cashier', 'name')
+      .populate('customer', 'name')
+      .sort({ createdAt: -1 });
+
+    const rows = sales.map((s) => ({
+      invoiceNo: s.invoiceNo,
+      date: new Date(s.createdAt).toISOString(),
+      cashier: s.cashier?.name || '-',
+      customer: s.customer?.name || 'Walk-in',
+      total: Number(s.totalAmount).toFixed(2),
+      status: s.orderStatus,
+    }));
+
+    const parser = new Parser({
+      fields: ['invoiceNo', 'date', 'cashier', 'customer', 'total', 'status'],
+    });
+    const csv = parser.parse(rows);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=sales-${period}.csv`
+    );
+    res.send(csv);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const exportProductsCsv = async (req, res) => {
+  try {
+    const products = await Product.find()
+      .populate('category', 'name')
+      .sort({ createdAt: -1 });
+
+    const rows = products.map((p) => ({
+      name: p.name,
+      sku: p.sku,
+      barcode: p.barcode || '',
+      price: p.price,
+      costPrice: p.costPrice ?? 0,
+      stock: p.stock,
+      minStock: p.minStock,
+      category: p.category?.name || '',
+    }));
+
+    const parser = new Parser({
+      fields: [
+        'name',
+        'sku',
+        'barcode',
+        'price',
+        'costPrice',
+        'stock',
+        'minStock',
+        'category',
+      ],
+    });
+    const csv = parser.parse(rows);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=products.csv');
+    res.send(csv);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getAuditLogs = async (req, res) => {
+  try {
+    const logs = await AuditLog.find()
+      .populate('user', 'name')
+      .sort({ createdAt: -1 })
+      .limit(100);
+    res.json(logs);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getSalesReport,
   getCashierSummary,
   getTopProducts,
   getLowStockReport,
+  exportSalesCsv,
+  exportProductsCsv,
+  getAuditLogs,
 };
