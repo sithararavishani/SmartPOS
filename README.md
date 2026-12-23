@@ -84,7 +84,6 @@ SmartPOS/
 │   ├── controllers/     # Business logic
 │   ├── routes/          # API endpoints
 │   ├── utils/           # Helper functions
-│   ├── .env
 │   ├── .env.example
 │   ├── package.json
 │   └── index.js
@@ -102,3 +101,39 @@ SmartPOS/
 ├── .gitignore
 ├── LICENSE
 └── README.md
+```
+
+---
+
+## 🚀 Setup Instructions
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/<your-username>/SmartPOS.git
+   cd SmartPOS
+   ```
+
+2. **Backend Setup**
+   ```bash
+   cd server
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+
+3. **Frontend Setup**
+   ```bash
+   cd client
+   npm install
+   npm start
+   ```
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+## ✍️ Author
+
+**Sithara Ravishani**

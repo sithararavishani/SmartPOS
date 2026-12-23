@@ -136,3 +136,4 @@ dist
 .pnp.*
 build/
 dist/
+.DS_Store
