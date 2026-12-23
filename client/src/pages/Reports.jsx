@@ -30,22 +30,36 @@ const Reports = () => {
   const [cashierSummary, setCashierSummary] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
   const [lowStock, setLowStock] = useState([]);
+  const [profitReport, setProfitReport] = useState({
+    totalRevenue: 0,
+    totalCost: 0,
+    profit: 0,
+    margin: 0,
+    saleCount: 0,
+  });
+  const [profitByProduct, setProfitByProduct] = useState([]);
+  const [profitByCategory, setProfitByCategory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const fetchInitial = async () => {
       try {
-        const [statsRes, topRes, lowRes, salesListRes] = await Promise.all([
-          api.get('/reports/stats'),
-          api.get('/reports/top-products'),
-          api.get('/reports/low-stock'),
-          api.get('/sales'),
-        ]);
+        const [statsRes, topRes, lowRes, salesListRes, pProdRes, pCatRes] =
+          await Promise.all([
+            api.get('/reports/stats'),
+            api.get('/reports/top-products'),
+            api.get('/reports/low-stock'),
+            api.get('/sales'),
+            api.get('/reports/profit-by-product'),
+            api.get('/reports/profit-by-category'),
+          ]);
         setStats(statsRes.data);
         setTopProducts(topRes.data);
         setLowStock(lowRes.data);
         setAllSales(salesListRes.data);
+        setProfitByProduct(pProdRes.data);
+        setProfitByCategory(pCatRes.data);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load reports.');
       } finally {
@@ -58,8 +72,12 @@ const Reports = () => {
   useEffect(() => {
     const fetchSalesReport = async () => {
       try {
-        const { data } = await api.get(`/reports/sales?period=${period}`);
-        setSalesReport(data);
+        const [salesRes, profitRes] = await Promise.all([
+          api.get(`/reports/sales?period=${period}`),
+          api.get(`/reports/profit?period=${period}`),
+        ]);
+        setSalesReport(salesRes.data);
+        setProfitReport(profitRes.data);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load sales report.');
       }
@@ -235,7 +253,7 @@ const Reports = () => {
               Sales Report
             </h3>
             <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-              {['daily', 'weekly', 'monthly'].map((p) => (
+              {['daily', 'weekly', 'monthly', 'annually'].map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -346,6 +364,138 @@ const Reports = () => {
                   />
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Profit & Margin Summary */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+            Profit &amp; Margin ({period.charAt(0).toUpperCase() + period.slice(1)})
+          </h3>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Revenue</p>
+            <p className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">
+              ${Number(profitReport.totalRevenue || 0).toFixed(2)}
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Cost</p>
+            <p className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">
+              ${Number(profitReport.totalCost || 0).toFixed(2)}
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/15">
+            <p className="text-xs text-emerald-700 dark:text-emerald-300">Profit</p>
+            <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300 mt-1">
+              ${Number(profitReport.profit || 0).toFixed(2)}
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-500/15">
+            <p className="text-xs text-indigo-700 dark:text-indigo-300">Margin %</p>
+            <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300 mt-1">
+              {Number(profitReport.margin || 0).toFixed(1)}%
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Profit by Product & Profit by Category */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="card overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+              Profit by Product
+            </h3>
+          </div>
+          {profitByProduct.length === 0 ? (
+            <p className="p-6 text-sm text-slate-500 dark:text-slate-400">
+              No product profit data available.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium">
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Revenue</th>
+                    <th className="py-3 px-4">Cost</th>
+                    <th className="py-3 px-4">Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {profitByProduct.map((p) => (
+                    <tr
+                      key={p._id}
+                      className="border-b border-slate-100 dark:border-slate-800 last:border-0"
+                    >
+                      <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-100">
+                        {p.name}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        ${Number(p.revenue || 0).toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        ${Number(p.cost || 0).toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-emerald-600 dark:text-emerald-400">
+                        ${Number(p.profit || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="card overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+              Profit by Category
+            </h3>
+          </div>
+          {profitByCategory.length === 0 ? (
+            <p className="p-6 text-sm text-slate-500 dark:text-slate-400">
+              No category profit data available.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium">
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Revenue</th>
+                    <th className="py-3 px-4">Cost</th>
+                    <th className="py-3 px-4">Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {profitByCategory.map((c) => (
+                    <tr
+                      key={c.category}
+                      className="border-b border-slate-100 dark:border-slate-800 last:border-0"
+                    >
+                      <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-100">
+                        {c.category}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        ${Number(c.revenue || 0).toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        ${Number(c.cost || 0).toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-emerald-600 dark:text-emerald-400">
+                        ${Number(c.profit || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

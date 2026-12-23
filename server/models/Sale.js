@@ -67,7 +67,7 @@ const saleSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ['Completed', 'Cancelled'],
+      enum: ['Completed', 'Cancelled', 'Refunded'],
       default: 'Completed',
     },
   },

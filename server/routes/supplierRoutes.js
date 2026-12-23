@@ -5,13 +5,13 @@ const {
   updateSupplier,
   deleteSupplier,
 } = require('../controllers/supplierController');
-const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { protect, allowRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.get('/', getSuppliers);
-router.post('/', protect, adminOnly, createSupplier);
-router.put('/:id', protect, adminOnly, updateSupplier);
-router.delete('/:id', protect, adminOnly, deleteSupplier);
+router.post('/', protect, allowRoles('admin', 'manager'), createSupplier);
+router.put('/:id', protect, allowRoles('admin', 'manager'), updateSupplier);
+router.delete('/:id', protect, allowRoles('admin', 'manager'), deleteSupplier);
 
 module.exports = router;

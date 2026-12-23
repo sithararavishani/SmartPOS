@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import RoleRoute from './components/RoleRoute';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -48,41 +49,41 @@ function App() {
             <Route
               path="/products"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Products />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/categories"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Categories />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/suppliers"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Suppliers />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/purchases"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Purchases />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
@@ -118,11 +119,11 @@ function App() {
             <Route
               path="/reports"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Reports />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route

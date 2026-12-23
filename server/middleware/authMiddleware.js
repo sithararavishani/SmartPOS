@@ -33,4 +33,13 @@ const adminOnly = (req, res, next) => {
   return res.status(403).json({ message: 'Access denied: Admins only' });
 };
 
-module.exports = { protect, adminOnly };
+const allowRoles = (...roles) => {
+  return (req, res, next) => {
+    if (req.user && roles.includes(req.user.role)) {
+      return next();
+    }
+    return res.status(403).json({ message: 'Access denied: Insufficient permissions' });
+  };
+};
+
+module.exports = { protect, adminOnly, allowRoles };

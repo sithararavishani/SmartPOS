@@ -27,6 +27,8 @@ const adminLinks = [
   { to: '/audit-logs', label: 'Audit Logs', icon: History },
 ];
 
+const managerLinks = adminLinks.filter((l) => l.to !== '/audit-logs');
+
 const cashierLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/pos', label: 'POS Billing', icon: ShoppingCart },
@@ -37,7 +39,12 @@ const cashierLinks = [
 const Sidebar = () => {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const links = user?.role === 'cashier' ? cashierLinks : adminLinks;
+  const links =
+    user?.role === 'cashier'
+      ? cashierLinks
+      : user?.role === 'manager'
+      ? managerLinks
+      : adminLinks;
 
   return (
     <aside className="w-64 bg-slate-900 text-slate-200 min-h-screen flex flex-col shrink-0 border-r border-slate-800">

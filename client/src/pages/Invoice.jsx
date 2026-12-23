@@ -6,6 +6,7 @@ import api from '../services/api';
 const Invoice = () => {
   const { id } = useParams();
   const [sale, setSale] = useState(null);
+  const [thermal, setThermal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -84,6 +85,13 @@ const Invoice = () => {
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={() => setThermal((prev) => !prev)}
+            className="px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            {thermal ? 'Standard A4' : 'Thermal 80mm'}
+          </button>
+          <button
             onClick={handleDownloadPdf}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-900"
           >
@@ -106,7 +114,12 @@ const Invoice = () => {
         </div>
       )}
 
-      <div id="invoice-print" className="card p-8 space-y-6">
+      <div
+        id="invoice-print"
+        className={`card space-y-6 ${
+          thermal ? 'max-w-[320px] mx-auto p-4 text-xs font-mono' : 'p-8'
+        }`}
+      >
         <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-6">
           <div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">

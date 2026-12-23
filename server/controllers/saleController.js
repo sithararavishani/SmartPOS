@@ -230,6 +230,47 @@ const updateSaleStatus = async (req, res) => {
   }
 };
 
+const refundSale = async (req, res) => {
+  try {
+    const sale = await Sale.findById(req.params.id);
+    if (!sale) {
+      return res.status(404).json({ message: 'Sale not found' });
+    }
+    if (sale.orderStatus !== 'Completed') {
+      return res.status(400).json({ message: 'Only completed sales can be refunded' });
+    }
+
+    for (const item of sale.items) {
+      await Product.findByIdAndUpdate(item.product, {
+        $inc: { stock: item.quantity },
+      });
+
+      await StockLog.create({
+        product: item.product,
+        type: 'IN',
+        quantity: item.quantity,
+        reason: 'adjustment',
+        createdBy: req.user._id,
+      });
+    }
+
+    sale.orderStatus = 'Refunded';
+    await sale.save();
+
+    await logAudit(
+      req,
+      'REFUND',
+      'Sale',
+      sale._id,
+      `Refunded sale ${sale.invoiceNo} ($${Number(sale.totalAmount).toFixed(2)})`
+    );
+
+    res.json(sale);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
 module.exports = {
   createSale,
   getSales,
@@ -237,4 +278,5 @@ module.exports = {
   getSaleById,
   getSaleInvoicePdf,
   updateSaleStatus,
+  refundSale,
 };
