@@ -1,28 +1,40 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   DollarSign,
   ShoppingBag,
   Package,
   Users,
   AlertTriangle,
+  ShoppingCart,
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const Dashboard = () => {
+  const { user } = useAuth();
+  const isCashier = user?.role === 'cashier';
+
   const [stats, setStats] = useState(null);
   const [lowStock, setLowStock] = useState([]);
+  const [mySales, setMySales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [statsRes, lowStockRes] = await Promise.all([
-          api.get('/reports/stats'),
-          api.get('/reports/low-stock'),
-        ]);
-        setStats(statsRes.data);
-        setLowStock(lowStockRes.data);
+        if (isCashier) {
+          const { data } = await api.get('/sales/my');
+          setMySales(data);
+        } else {
+          const [statsRes, lowStockRes] = await Promise.all([
+            api.get('/reports/stats'),
+            api.get('/reports/low-stock'),
+          ]);
+          setStats(statsRes.data);
+          setLowStock(lowStockRes.data);
+        }
       } catch (err) {
         setError(
           err.response?.data?.message || 'Failed to load dashboard data.'
@@ -32,8 +44,10 @@ const Dashboard = () => {
       }
     };
 
-    fetchDashboardData();
-  }, []);
+    if (user) {
+      fetchDashboardData();
+    }
+  }, [user, isCashier]);
 
   if (loading) {
     return <div className="p-6 text-slate-500">Loading dashboard...</div>;
@@ -43,6 +57,71 @@ const Dashboard = () => {
     return (
       <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
         {error}
+      </div>
+    );
+  }
+
+  if (isCashier) {
+    const todayStr = new Date().toDateString();
+    const todaySales = mySales.filter(
+      (s) =>
+        new Date(s.createdAt).toDateString() === todayStr &&
+        s.orderStatus === 'Completed'
+    );
+    const todayTotal = todaySales.reduce(
+      (sum, s) => sum + Number(s.totalAmount || 0),
+      0
+    );
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="card p-5 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-emerald-50 text-emerald-600">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                My Today&apos;s Sales
+              </p>
+              <p className="text-xl font-bold text-slate-800 mt-0.5">
+                ${todayTotal.toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          <div className="card p-5 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-blue-50 text-blue-600">
+              <ShoppingBag className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                My Today&apos;s Orders
+              </p>
+              <p className="text-xl font-bold text-slate-800 mt-0.5">
+                {todaySales.length}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-semibold text-slate-800">
+              Ready to ring up a sale?
+            </h3>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Open the POS Billing terminal to process customer orders.
+            </p>
+          </div>
+          <Link
+            to="/pos"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
+          >
+            <ShoppingCart className="w-4 h-4" />
+            <span>Go to POS Billing</span>
+          </Link>
+        </div>
       </div>
     );
   }

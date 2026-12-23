@@ -11,8 +11,9 @@ import {
   Receipt,
   BarChart3,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-const links = [
+const adminLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/pos', label: 'POS Billing', icon: ShoppingCart },
   { to: '/products', label: 'Products', icon: Package },
@@ -24,8 +25,17 @@ const links = [
   { to: '/reports', label: 'Reports', icon: BarChart3 },
 ];
 
+const cashierLinks = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/pos', label: 'POS Billing', icon: ShoppingCart },
+  { to: '/sales', label: 'Sales', icon: Receipt },
+  { to: '/customers', label: 'Customers', icon: Users },
+];
+
 const Sidebar = () => {
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  const links = user?.role === 'cashier' ? cashierLinks : adminLinks;
 
   return (
     <aside className="w-64 bg-slate-900 text-slate-200 min-h-screen flex flex-col shrink-0 border-r border-slate-800">

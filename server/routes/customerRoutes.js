@@ -13,8 +13,8 @@ const router = express.Router();
 
 router.get('/', getCustomers);
 router.get('/:id', getCustomerById);
-router.post('/', protect, adminOnly, createCustomer);
-router.put('/:id', protect, adminOnly, updateCustomer);
+router.post('/', protect, createCustomer);
+router.put('/:id', protect, updateCustomer);
 router.delete('/:id', protect, adminOnly, deleteCustomer);
 router.get('/:id/sales', protect, getCustomerSales);
 

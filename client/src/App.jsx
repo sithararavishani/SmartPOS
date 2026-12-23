@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -39,41 +40,41 @@ function App() {
             <Route
               path="/products"
               element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Layout>
                     <Products />
                   </Layout>
-                </ProtectedRoute>
+                </AdminRoute>
               }
             />
             <Route
               path="/categories"
               element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Layout>
                     <Categories />
                   </Layout>
-                </ProtectedRoute>
+                </AdminRoute>
               }
             />
             <Route
               path="/suppliers"
               element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Layout>
                     <Suppliers />
                   </Layout>
-                </ProtectedRoute>
+                </AdminRoute>
               }
             />
             <Route
               path="/purchases"
               element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Layout>
                     <Purchases />
                   </Layout>
-                </ProtectedRoute>
+                </AdminRoute>
               }
             />
             <Route
@@ -109,11 +110,11 @@ function App() {
             <Route
               path="/reports"
               element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Layout>
                     <Reports />
                   </Layout>
-                </ProtectedRoute>
+                </AdminRoute>
               }
             />
             <Route
