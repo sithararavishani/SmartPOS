@@ -2,60 +2,51 @@
 
 ![MERN Stack](https://img.shields.io/badge/Stack-MERN-green)
 ![License](https://img.shields.io/badge/License-MIT-blue)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED)
 
-SmartPOS is a full-stack **Business Management & Point of Sale (POS) System** built with the MERN stack. It is designed for retail businesses to manage products, inventory, suppliers, purchases, sales, billing, invoices, customers, and analytics from a single platform.
+SmartPOS is a production-ready full-stack **Business Management & Point of Sale (POS) System** built with the MERN stack. It is designed for retail businesses to manage products, inventory, suppliers, purchases, sales, billing, PDF invoices, customers, loyalty points, audit logs, and analytics from a single platform.
+
+---
+
+## 🌐 Live Links & Demo
+
+- **Frontend Live URL:** _Add Vercel deployment URL here_
+- **Backend API URL:** _Add Render deployment URL here_
+- **Demo Video (60 sec):** _Add Loom / YouTube / `client/public/demo.mp4` link here_
+- **Postman Collection:** [SmartPOS.postman_collection.json](SmartPOS.postman_collection.json)
+
+### 🔑 Test Credentials (Demo)
+
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@smartpos.com` | `Admin1234` |
+| **Cashier** | `cashier@smartpos.com` | `Cashier1234` |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+  User["Browser (React + Vite + Tailwind)"] -->|HTTPS / Axios + JWT| API["Express.js REST API"]
+  API -->|Helmet + Rate Limit + Validator| Auth["JWT + Refresh Token Auth"]
+  API -->|Mongoose ODM| DB[("MongoDB")]
+  API -->|pdfkit| PDF["PDF Invoice Stream"]
+  API -->|json2csv| CSV["CSV Export"]
+  API -->|nodemailer| Email["Low Stock Email Alerts"]
+```
 
 ---
 
 ## 📌 Features
 
-### 🔐 Authentication & Authorization
-- JWT-based Login / Register / Logout
-- Role-based access control (**Admin** & **Cashier**)
-- Password hashing with bcrypt
-
-### 📊 Admin Dashboard
-- Sales overview (today, weekly, monthly)
-- Total products, customers, low-stock alerts
-- Recent sales and quick actions
-
-### 📦 Product & Inventory Management
-- Add / Edit / Delete / View products
-- Category management
-- **Stock In / Stock Out** logging
-- **Low Stock Alerts** (configurable minimum stock level)
-- Barcode-based product search
-
-### 🚚 Supplier & Purchase Management
-- Supplier CRUD (name, contact, address)
-- Purchase entry with multiple items
-- Auto stock increase on purchase
-- Purchase history
-
-### 🧾 Sales & Billing Management
-- Fast POS billing interface
-- Search products by name or barcode
-- Cart with quantity, discount, and tax
-- Payment methods: **Cash / Card**
-- Auto stock deduction on sale
-- **Printable Invoice Generation** (PDF / browser print)
-
-### 👥 Customer Management
-- Customer CRUD
-- Customer purchase history
-
-### 📈 Reports & Analytics
-- Daily / Weekly / Monthly sales reports
-- **Daily Cashier Sales Summary**
-- Top-selling products
-- Low-stock report
-- Sales charts (Recharts)
-
-### 🔗 REST API Integration
-- Clean RESTful API built with Express.js
-- Frontend consumes API via Axios
-- Protected routes with JWT middleware
+- **Authentication & Security:** JWT + Refresh Tokens, role-based access control (**Admin** & **Cashier**), `helmet` security headers, `express-rate-limit` brute-force protection, `express-validator` input & password-strength validation, and bcrypt password hashing.
+- **POS Billing:** Fast two-column POS terminal with autofocus barcode scanner, product search, live cart, discount/tax calculation, Cash/Card payment, automatic stock deduction, loyalty points auto-add, and printable + downloadable PDF invoices (`pdfkit`).
+- **Inventory & Purchases:** Product & category CRUD, supplier management, multi-item purchase entry with automatic stock increase, `StockLog` tracking, and low-stock email alerts (`nodemailer`).
+- **Customers & Sales:** Customer CRUD, purchase history, loyalty points, and role-scoped sales management.
+- **Reports & Audit Logs:** Recharts analytics, daily/weekly/monthly sales reports with custom date range filtering, cashier daily summary, CSV exports (`json2csv`), and system-wide `AuditLog` tracking.
+- **UI/UX:** Responsive Tailwind CSS SaaS UI with Dark/Light mode toggle and Framer Motion landing page.
 
 ---
 
@@ -63,49 +54,18 @@ SmartPOS is a full-stack **Business Management & Point of Sale (POS) System** bu
 
 | Layer | Technology |
 |---|---|
-| Frontend | React.js, Tailwind CSS, Axios, React Router, Recharts |
-| Backend | Node.js, Express.js |
+| Frontend | React.js (Vite), Tailwind CSS, Framer Motion, Lucide Icons, Axios, React Router, Recharts |
+| Backend | Node.js, Express.js, Helmet, Express Rate Limit, Express Validator |
 | Database | MongoDB, Mongoose |
-| Authentication | JWT, bcryptjs |
-| Invoice / PDF | pdfkit, react-to-print |
-| Barcode | html5-qrcode / react-barcode |
-| Deployment | Vercel (Frontend), Render (Backend), MongoDB Atlas |
-
----
-
-## 📁 Project Structure
-
-```text
-SmartPOS/
-├── server/
-│   ├── config/          # Database connection
-│   ├── models/          # Mongoose schemas
-│   ├── middleware/      # Auth & role middleware
-│   ├── controllers/     # Business logic
-│   ├── routes/          # API endpoints
-│   ├── utils/           # Helper functions
-│   ├── .env.example
-│   ├── package.json
-│   └── index.js
-├── client/
-│   ├── public/
-│   └── src/
-│       ├── components/
-│       ├── pages/
-│       │   └── admin/
-│       ├── context/
-│       ├── services/
-│       ├── utils/
-│       ├── App.js
-│       └── index.js
-├── .gitignore
-├── LICENSE
-└── README.md
-```
+| Authentication | JWT (Access + Refresh Tokens), bcryptjs |
+| Exports & Alerts | pdfkit, json2csv, nodemailer |
+| Testing & CI | Jest, Supertest, GitHub Actions, Docker & Docker Compose |
 
 ---
 
 ## 🚀 Setup Instructions
+
+### Option 1: Local Development
 
 1. **Clone the repository**
    ```bash
@@ -125,8 +85,25 @@ SmartPOS/
    ```bash
    cd client
    npm install
-   npm start
+   npm run dev
    ```
+
+### Option 2: Docker Compose (Production-Ready)
+
+```bash
+docker compose up --build -d
+```
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:5000`
+
+---
+
+## 🧪 Running Tests
+
+```bash
+cd server
+npm test
+```
 
 ---
 
