@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -17,8 +18,15 @@ import POS from './pages/POS';
 import Sales from './pages/Sales';
 import Reports from './pages/Reports';
 import Invoice from './pages/Invoice';
+import AuditLogs from './pages/AuditLogs';
 
 function App() {
+  useEffect(() => {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
   return (
     <AuthProvider>
       <CartProvider>
@@ -113,6 +121,16 @@ function App() {
                 <AdminRoute>
                   <Layout>
                     <Reports />
+                  </Layout>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/audit-logs"
+              element={
+                <AdminRoute>
+                  <Layout>
+                    <AuditLogs />
                   </Layout>
                 </AdminRoute>
               }

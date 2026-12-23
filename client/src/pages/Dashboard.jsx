@@ -172,10 +172,10 @@ const Dashboard = () => {
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 truncate">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                   {card.label}
                 </p>
-                <p className="text-xl font-bold text-slate-800 mt-0.5 truncate">
+                <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-0.5 truncate">
                   {card.value}
                 </p>
               </div>
@@ -185,18 +185,20 @@ const Dashboard = () => {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100">
-          <h3 className="text-base font-semibold text-slate-800">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
             Low Stock Products
           </h3>
         </div>
         {lowStock.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500">No low-stock products.</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">
+            No low-stock products.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-medium">
+                <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium">
                   <th className="py-3 px-6">Name</th>
                   <th className="py-3 px-6">SKU</th>
                   <th className="py-3 px-6">Stock</th>
@@ -207,18 +209,20 @@ const Dashboard = () => {
                 {lowStock.map((item) => (
                   <tr
                     key={item._id}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                    className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3 px-6 font-medium text-slate-800">
+                    <td className="py-3 px-6 font-medium text-slate-800 dark:text-slate-100">
                       {item.name}
                     </td>
-                    <td className="py-3 px-6 text-slate-500">{item.sku}</td>
+                    <td className="py-3 px-6 text-slate-500 dark:text-slate-400">
+                      {item.sku}
+                    </td>
                     <td className="py-3 px-6">
-                      <span className="px-2.5 py-0.5 text-xs font-medium bg-red-50 text-red-700 rounded-full">
+                      <span className="px-2.5 py-0.5 text-xs font-medium bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 rounded-full">
                         {item.stock} left
                       </span>
                     </td>
-                    <td className="py-3 px-6 text-slate-500">
+                    <td className="py-3 px-6 text-slate-500 dark:text-slate-400">
                       {item.minStock}
                     </td>
                   </tr>
