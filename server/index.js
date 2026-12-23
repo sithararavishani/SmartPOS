@@ -13,6 +13,13 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/categories', require('./routes/categoryRoutes'));
+app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/suppliers', require('./routes/supplierRoutes'));
+app.use('/api/purchases', require('./routes/purchaseRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
+app.use('/api/sales', require('./routes/saleRoutes'));
+app.use('/api/reports', require('./routes/reportRoutes'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'SmartPOS API is running...' });
