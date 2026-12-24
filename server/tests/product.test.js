@@ -44,6 +44,11 @@ describe('Product API Tests', () => {
   test('Manager can update, adjust stock, and delete product', async () => {
     const { adminToken, managerToken } = await seedUsers();
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Peripherals' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -54,6 +59,7 @@ describe('Product API Tests', () => {
         costPrice: 25,
         stock: 10,
         minStock: 2,
+        category: catRes.body._id,
       });
     const productId = prodRes.body._id;
 
@@ -80,10 +86,23 @@ describe('Product API Tests', () => {
   test('Cashier gets 403 on create, update, and delete product', async () => {
     const { adminToken, cashierToken } = await seedUsers();
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Cables' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'Cable', sku: 'CB-1', price: 10, stock: 20 });
+      .send({
+        name: 'Cable',
+        sku: 'CB-1',
+        price: 10,
+        costPrice: 5,
+        stock: 20,
+        minStock: 2,
+        category: catRes.body._id,
+      });
     const productId = prodRes.body._id;
 
     const createRes = await request(app)

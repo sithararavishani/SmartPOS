@@ -9,10 +9,11 @@ const {
   refundSale,
 } = require('../controllers/saleController');
 const { protect, allowRoles } = require('../middleware/authMiddleware');
+const { saleCreateValidation } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
 
-router.post('/', protect, createSale);
+router.post('/', protect, saleCreateValidation, createSale);
 router.get('/', protect, allowRoles('admin', 'manager'), getSales);
 router.get('/my', protect, getMySales);
 router.get('/:id', protect, getSaleById);

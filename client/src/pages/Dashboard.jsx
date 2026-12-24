@@ -150,37 +150,37 @@ const Dashboard = () => {
 
   const statCards = [
     {
-      label: 'Total Sales',
+      label: 'Sales',
       value: `$${Number(stats?.totalSales || 0).toFixed(2)}`,
       icon: DollarSign,
       iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
     },
     {
-      label: 'Total Orders',
+      label: 'Orders',
       value: stats?.totalOrders ?? 0,
       icon: ShoppingBag,
       iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
     },
     {
-      label: 'Total Products',
+      label: 'Products',
       value: stats?.totalProducts ?? 0,
       icon: Package,
       iconBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
     },
     {
-      label: 'Total Customers',
+      label: 'Customers',
       value: stats?.totalCustomers ?? 0,
       icon: Users,
       iconBg: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
     },
     {
-      label: 'Low Stock Items',
+      label: 'Low Stock',
       value: stats?.lowStockCount ?? 0,
       icon: AlertTriangle,
       iconBg: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
     },
     {
-      label: 'This Month Profit',
+      label: 'Month Profit',
       value: `$${Number(monthlyProfit?.profit || 0).toFixed(2)}`,
       icon: TrendingUp,
       iconBg: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400',
@@ -200,10 +200,10 @@ const Dashboard = () => {
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {card.label}
                 </p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-0.5 truncate">
+                <p className="text-xl font-bold text-slate-800 dark:text-slate-100 mt-0.5 break-words">
                   {card.value}
                 </p>
               </div>

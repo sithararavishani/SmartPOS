@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Trash2, SlidersHorizontal } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../services/api';
 import useDebounce from '../utils/useDebounce';
 import Pagination from '../components/Pagination';
@@ -17,6 +18,68 @@ const emptyForm = {
 
 const PAGE_SIZE = 10;
 
+const validateProductForm = (form) => {
+  const errors = {};
+  const name = (form.name || '').trim();
+  if (!name) {
+    errors.name = 'Product name is required';
+  } else if (name.length < 2 || name.length > 100) {
+    errors.name = 'Name must be between 2 and 100 characters';
+  } else if (!/^[A-Za-z0-9 ]+$/.test(name)) {
+    errors.name = 'Name can only contain letters, numbers, and spaces';
+  }
+
+  const sku = (form.sku || '').trim().toUpperCase();
+  if (!sku) {
+    errors.sku = 'SKU is required';
+  } else if (sku.length < 3 || sku.length > 20) {
+    errors.sku = 'SKU must be between 3 and 20 characters';
+  } else if (!/^[A-Z0-9-]+$/.test(sku)) {
+    errors.sku = 'SKU can only contain uppercase letters, numbers, and hyphens';
+  }
+
+  const barcode = (form.barcode || '').trim();
+  if (barcode && !/^[0-9]{6,20}$/.test(barcode)) {
+    errors.barcode = 'Barcode must be 6 to 20 digits only';
+  }
+
+  const price = Number(form.price);
+  if (form.price === '' || Number.isNaN(price) || price <= 0) {
+    errors.price = 'Price must be a number greater than 0';
+  }
+
+  const costPrice = Number(form.costPrice);
+  if (form.costPrice === '' || Number.isNaN(costPrice) || costPrice <= 0) {
+    errors.costPrice = 'Cost price must be a number greater than 0';
+  }
+
+  const stock = Number(form.stock);
+  if (
+    form.stock === '' ||
+    Number.isNaN(stock) ||
+    !Number.isInteger(stock) ||
+    stock < 0
+  ) {
+    errors.stock = 'Stock must be an integer >= 0';
+  }
+
+  const minStock = Number(form.minStock);
+  if (
+    form.minStock === '' ||
+    Number.isNaN(minStock) ||
+    !Number.isInteger(minStock) ||
+    minStock < 0
+  ) {
+    errors.minStock = 'Min stock must be an integer >= 0';
+  }
+
+  if (!form.category) {
+    errors.category = 'Category is required';
+  }
+
+  return errors;
+};
+
 const Products = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -28,6 +91,7 @@ const Products = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [formErrors, setFormErrors] = useState({});
 
   const [adjustProduct, setAdjustProduct] = useState(null);
   const [adjustType, setAdjustType] = useState('IN');
@@ -73,6 +137,7 @@ const Products = () => {
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setFormErrors({});
     setShowModal(true);
   };
 
@@ -88,31 +153,63 @@ const Products = () => {
       minStock: product.minStock ?? '5',
       category: product.category?._id || product.category || '',
     });
+    setFormErrors({});
     setShowModal(true);
+  };
+
+  const handleFieldChange = (field, value) => {
+    let cleaned = value;
+    if (field === 'name') {
+      cleaned = value.replace(/[^A-Za-z0-9 ]/g, '');
+    } else if (field === 'sku') {
+      cleaned = value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    } else if (field === 'barcode') {
+      cleaned = value.replace(/[^0-9]/g, '');
+    }
+
+    const updated = { ...form, [field]: cleaned };
+    setForm(updated);
+    if (formErrors[field]) {
+      setFormErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    const validationErrors = validateProductForm(form);
+    if (Object.keys(validationErrors).length > 0) {
+      setFormErrors(validationErrors);
+      toast.error(Object.values(validationErrors)[0]);
+      return;
+    }
+
     const payload = {
-      ...form,
+      name: form.name.trim(),
+      sku: form.sku.trim().toUpperCase(),
+      barcode: form.barcode.trim() || undefined,
       price: Number(form.price),
-      costPrice: form.costPrice !== '' ? Number(form.costPrice) : 0,
-      stock: form.stock !== '' ? Number(form.stock) : 0,
-      minStock: form.minStock !== '' ? Number(form.minStock) : 5,
-      category: form.category || undefined,
+      costPrice: Number(form.costPrice),
+      stock: Number(form.stock),
+      minStock: Number(form.minStock),
+      category: form.category,
     };
 
     try {
       if (editingId) {
         await api.put(`/products/${editingId}`, payload);
+        toast.success('Product updated');
       } else {
         await api.post('/products', payload);
+        toast.success('Product created');
       }
       setShowModal(false);
       await fetchProducts(debouncedSearch);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save product.');
+      const msg = err.response?.data?.message || 'Failed to save product.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -121,9 +218,12 @@ const Products = () => {
     setError('');
     try {
       await api.delete(`/products/${id}`);
+      toast.success('Product deleted');
       await fetchProducts(debouncedSearch);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete product.');
+      const msg = err.response?.data?.message || 'Failed to delete product.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -136,10 +236,13 @@ const Products = () => {
         type: adjustType,
         quantity: Number(adjustQty),
       });
+      toast.success('Stock adjusted');
       setAdjustProduct(null);
       await fetchProducts(debouncedSearch);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to adjust stock.');
+      const msg = err.response?.data?.message || 'Failed to adjust stock.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -295,104 +398,126 @@ const Products = () => {
             <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4">
               {editingId ? 'Edit Product' : 'Add Product'}
             </h3>
-            <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} noValidate className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Name
+                  Name *
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.name && (
+                  <p className="text-xs text-red-600 mt-1">{formErrors.name}</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  SKU
+                  SKU *
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.sku}
-                  onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                  onChange={(e) => handleFieldChange('sku', e.target.value)}
+                  placeholder="e.g. WM-100"
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.sku && (
+                  <p className="text-xs text-red-600 mt-1">{formErrors.sku}</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Barcode
+                  Barcode (optional)
                 </label>
                 <input
                   type="text"
                   value={form.barcode}
-                  onChange={(e) =>
-                    setForm({ ...form, barcode: e.target.value })
-                  }
+                  onChange={(e) => handleFieldChange('barcode', e.target.value)}
+                  placeholder="6-20 digits"
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.barcode && (
+                  <p className="text-xs text-red-600 mt-1">{formErrors.barcode}</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Price
+                  Price *
                 </label>
                 <input
                   type="number"
                   step="0.01"
-                  required
+                  min="0"
                   value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  onChange={(e) => handleFieldChange('price', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.price && (
+                  <p className="text-xs text-red-600 mt-1">{formErrors.price}</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Cost Price
+                  Cost Price *
                 </label>
                 <input
                   type="number"
                   step="0.01"
+                  min="0"
                   value={form.costPrice}
-                  onChange={(e) =>
-                    setForm({ ...form, costPrice: e.target.value })
-                  }
+                  onChange={(e) => handleFieldChange('costPrice', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.costPrice && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {formErrors.costPrice}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Stock
+                  Stock *
                 </label>
                 <input
                   type="number"
+                  min="0"
+                  step="1"
                   value={form.stock}
-                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                  onChange={(e) => handleFieldChange('stock', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.stock && (
+                  <p className="text-xs text-red-600 mt-1">{formErrors.stock}</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Min Stock
+                  Min Stock *
                 </label>
                 <input
                   type="number"
+                  min="0"
+                  step="1"
                   value={form.minStock}
-                  onChange={(e) =>
-                    setForm({ ...form, minStock: e.target.value })
-                  }
+                  onChange={(e) => handleFieldChange('minStock', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {formErrors.minStock && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {formErrors.minStock}
+                  </p>
+                )}
               </div>
               <div className="col-span-2">
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Category
+                  Category *
                 </label>
                 <select
                   value={form.category}
-                  onChange={(e) =>
-                    setForm({ ...form, category: e.target.value })
-                  }
+                  onChange={(e) => handleFieldChange('category', e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="">-- Select Category --</option>
@@ -402,6 +527,11 @@ const Products = () => {
                     </option>
                   ))}
                 </select>
+                {formErrors.category && (
+                  <p className="text-xs text-red-600 mt-1">
+                    {formErrors.category}
+                  </p>
+                )}
               </div>
               <div className="col-span-2 flex justify-end gap-2 mt-2">
                 <button
