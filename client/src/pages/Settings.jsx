@@ -33,11 +33,22 @@ const Settings = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const taxNum = Number(form.taxRate);
+    if (Number.isNaN(taxNum) || taxNum < 0 || taxNum > 100) {
+      toast.error('Tax rate must be between 0 and 100');
+      return;
+    }
+    const curr = form.currency.trim();
+    if (curr.length < 2 || curr.length > 5) {
+      toast.error('Currency code must be 2 to 5 characters');
+      return;
+    }
     setSaving(true);
     try {
       await api.put('/settings', {
         ...form,
-        taxRate: Number(form.taxRate || 0),
+        currency: curr,
+        taxRate: taxNum,
       });
       toast.success('Settings saved successfully');
     } catch (err) {
