@@ -1,7 +1,15 @@
 import axios from 'axios';
 
+const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
+  console.warn(
+    'VITE_API_URL is not set in production environment. Falling back to http://localhost:5000/api'
+  );
+}
+
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: apiBaseUrl,
 });
 
 api.interceptors.request.use(
@@ -29,10 +37,9 @@ api.interceptors.response.use(
       if (refreshToken) {
         originalRequest._retry = true;
         try {
-          const { data } = await axios.post(
-            'http://localhost:5000/api/auth/refresh',
-            { refreshToken }
-          );
+          const { data } = await axios.post(`${apiBaseUrl}/auth/refresh`, {
+            refreshToken,
+          });
           localStorage.setItem('token', data.token);
           if (data.refreshToken) {
             localStorage.setItem('refreshToken', data.refreshToken);
