@@ -29,10 +29,23 @@ describe('Customer API Tests', () => {
       .set('Authorization', `Bearer ${cashierToken}`);
     expect(cashierDel.statusCode).toBe(403);
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Stationery' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'Pen', sku: 'PEN-1', price: 5, stock: 50 });
+      .send({
+        name: 'Pen',
+        sku: 'PEN-1',
+        price: 5,
+        costPrice: 2,
+        stock: 50,
+        minStock: 5,
+        category: catRes.body._id,
+      });
 
     await request(app)
       .post('/api/sales')
