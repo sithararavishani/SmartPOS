@@ -22,6 +22,7 @@ import {
 } from 'recharts';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import Skeleton from '../components/Skeleton';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -71,11 +72,7 @@ const Dashboard = () => {
   }, [user, isCashier]);
 
   if (loading) {
-    return (
-      <div className="p-6 text-slate-500 dark:text-slate-400">
-        Loading dashboard...
-      </div>
-    );
+    return <Skeleton />;
   }
 
   if (error) {

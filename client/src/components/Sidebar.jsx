@@ -11,6 +11,7 @@ import {
   Receipt,
   BarChart3,
   History,
+  Settings,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,6 +25,7 @@ const adminLinks = [
   { to: '/customers', label: 'Customers', icon: Users },
   { to: '/sales', label: 'Sales', icon: Receipt },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/settings', label: 'Settings', icon: Settings },
   { to: '/audit-logs', label: 'Audit Logs', icon: History },
 ];
 

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Search,
   Plus,
@@ -18,11 +19,17 @@ const POS = () => {
   const [barcode, setBarcode] = useState('');
   const [customerId, setCustomerId] = useState('');
   const [discount, setDiscount] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(0);
   const [tax, setTax] = useState(0);
+  const [taxRate, setTaxRate] = useState(0);
+  const [currencySymbol, setCurrencySymbol] = useState('$');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const barcodeRef = useRef(null);
+  const searchRef = useRef(null);
 
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, total } =
     useCart();
@@ -31,12 +38,15 @@ const POS = () => {
   useEffect(() => {
     const init = async () => {
       try {
-        const [prodRes, custRes] = await Promise.all([
+        const [prodRes, custRes, setRes] = await Promise.all([
           api.get('/products'),
           api.get('/customers'),
+          api.get('/settings').catch(() => ({ data: { taxRate: 0, currencySymbol: '$' } })),
         ]);
         setProducts(prodRes.data);
         setCustomers(custRes.data);
+        setTaxRate(Number(setRes.data?.taxRate || 0));
+        setCurrencySymbol(setRes.data?.currencySymbol || '$');
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load POS data.');
       } finally {
@@ -45,6 +55,29 @@ const POS = () => {
     };
     init();
   }, []);
+
+  useEffect(() => {
+    if (taxRate > 0) {
+      setTax(Number(((total * taxRate) / 100).toFixed(2)));
+    }
+  }, [total, taxRate]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        barcodeRef.current?.focus();
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        handleCompleteSale();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const handleBarcodeScan = async (e) => {
     e.preventDefault();
@@ -85,9 +118,11 @@ const POS = () => {
     }
   };
 
+  const selectedCustomer = customers.find((c) => c._id === customerId);
+
   const finalTotal = Math.max(
     0,
-    total - Number(discount || 0) + Number(tax || 0)
+    total - Number(discount || 0) - Number(redeemPoints || 0) + Number(tax || 0)
   );
 
   const handleCompleteSale = async () => {
@@ -103,13 +138,17 @@ const POS = () => {
         })),
         customer: customerId || undefined,
         discount: Number(discount || 0),
+        redeemPoints: Number(redeemPoints || 0),
         tax: Number(tax || 0),
         paymentMethod,
       });
       clearCart();
+      toast.success(`Sale ${data.invoiceNo} completed!`);
       navigate(`/invoice/${data._id}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to complete sale.');
+      const msg = err.response?.data?.message || 'Failed to complete sale.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -132,11 +171,12 @@ const POS = () => {
           <div className="relative flex-1">
             <ScanBarcode className="w-4 h-4 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              ref={barcodeRef}
               type="text"
               autoFocus
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
-              placeholder="Scan or enter barcode and press Enter..."
+              placeholder="[F1] Scan or enter barcode and press Enter..."
               className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
             />
           </div>
@@ -153,10 +193,11 @@ const POS = () => {
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              ref={searchRef}
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search product by name..."
+              placeholder="[F2] Search product by name..."
               className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
             />
           </div>
@@ -285,17 +326,36 @@ const POS = () => {
             </label>
             <select
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              onChange={(e) => {
+                setCustomerId(e.target.value);
+                setRedeemPoints(0);
+              }}
               className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Walk-in Customer</option>
               {customers.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.name}
+                  {c.name} ({c.loyaltyPoints ?? 0} pts)
                 </option>
               ))}
             </select>
           </div>
+
+          {selectedCustomer && (selectedCustomer.loyaltyPoints || 0) > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-indigo-600 dark:text-indigo-400 mb-1">
+                Redeem Loyalty Points (Available: {selectedCustomer.loyaltyPoints}, 1 pt = {currencySymbol}1)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max={selectedCustomer.loyaltyPoints}
+                value={redeemPoints}
+                onChange={(e) => setRedeemPoints(e.target.value)}
+                className="w-full px-3 py-2 border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -370,7 +430,7 @@ const POS = () => {
           disabled={cart.length === 0 || submitting}
           className="w-full py-2.5 px-4 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
         >
-          {submitting ? 'Processing...' : 'Complete Sale'}
+          {submitting ? 'Processing...' : 'Complete Sale [F9]'}
         </button>
       </div>
     </div>

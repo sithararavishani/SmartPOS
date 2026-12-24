@@ -13,6 +13,7 @@ const routeTitles = {
   '/customers': 'Customers',
   '/sales': 'Sales',
   '/reports': 'Reports',
+  '/settings': 'Settings',
   '/audit-logs': 'Audit Logs',
 };
 

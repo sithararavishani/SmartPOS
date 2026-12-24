@@ -8,7 +8,14 @@ const logAudit = require('../utils/logAudit');
 
 const createSale = async (req, res) => {
   try {
-    const { items, customer, discount = 0, tax = 0, paymentMethod = 'Cash' } = req.body;
+    const {
+      items,
+      customer,
+      discount = 0,
+      redeemPoints = 0,
+      tax = 0,
+      paymentMethod = 'Cash',
+    } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: 'Sale items are required' });
@@ -66,7 +73,22 @@ const createSale = async (req, res) => {
     const count = await Sale.countDocuments({ createdAt: { $gte: startOfYear } });
     const invoiceNo = `INV-${year}-${String(count + 1).padStart(4, '0')}`;
 
-    const totalAmount = subtotal - Number(discount) + Number(tax);
+    let customerDoc = null;
+    const pointsToRedeem = Math.max(0, Math.floor(Number(redeemPoints || 0)));
+    if (customer && pointsToRedeem > 0) {
+      customerDoc = await Customer.findById(customer);
+      if (!customerDoc) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      if ((customerDoc.loyaltyPoints || 0) < pointsToRedeem) {
+        return res.status(400).json({
+          message: `Insufficient loyalty points. Available: ${customerDoc.loyaltyPoints || 0}`,
+        });
+      }
+    }
+
+    const totalDiscount = Number(discount) + pointsToRedeem;
+    const totalAmount = Math.max(0, subtotal - totalDiscount + Number(tax));
 
     const sale = await Sale.create({
       invoiceNo,
@@ -74,20 +96,24 @@ const createSale = async (req, res) => {
       customer: customer || undefined,
       items: processedItems,
       subtotal,
-      discount: Number(discount),
+      discount: totalDiscount,
+      redeemPoints: pointsToRedeem,
       tax: Number(tax),
       totalAmount,
       paymentMethod,
     });
 
     if (customer) {
-      const earnedPoints = Math.floor(totalAmount / 100);
-      if (earnedPoints > 0) {
-        const customerDoc = await Customer.findById(customer);
-        if (customerDoc) {
-          customerDoc.loyaltyPoints = (customerDoc.loyaltyPoints || 0) + earnedPoints;
-          await customerDoc.save();
-        }
+      if (!customerDoc) {
+        customerDoc = await Customer.findById(customer);
+      }
+      if (customerDoc) {
+        const earnedPoints = Math.floor(totalAmount / 100);
+        customerDoc.loyaltyPoints = Math.max(
+          0,
+          (customerDoc.loyaltyPoints || 0) - pointsToRedeem + earnedPoints
+        );
+        await customerDoc.save();
       }
     }
 
