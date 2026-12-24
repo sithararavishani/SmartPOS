@@ -10,6 +10,8 @@ import {
   Users,
   Receipt,
   BarChart3,
+  History,
+  Settings,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -23,7 +25,11 @@ const adminLinks = [
   { to: '/customers', label: 'Customers', icon: Users },
   { to: '/sales', label: 'Sales', icon: Receipt },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/audit-logs', label: 'Audit Logs', icon: History },
 ];
+
+const managerLinks = adminLinks.filter((l) => l.to !== '/audit-logs');
 
 const cashierLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,7 +41,12 @@ const cashierLinks = [
 const Sidebar = () => {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const links = user?.role === 'cashier' ? cashierLinks : adminLinks;
+  const links =
+    user?.role === 'cashier'
+      ? cashierLinks
+      : user?.role === 'manager'
+      ? managerLinks
+      : adminLinks;
 
   return (
     <aside className="w-64 bg-slate-900 text-slate-200 min-h-screen flex flex-col shrink-0 border-r border-slate-800">

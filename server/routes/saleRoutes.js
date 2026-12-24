@@ -4,16 +4,20 @@ const {
   getSales,
   getMySales,
   getSaleById,
+  getSaleInvoicePdf,
   updateSaleStatus,
+  refundSale,
 } = require('../controllers/saleController');
-const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { protect, allowRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.post('/', protect, createSale);
-router.get('/', protect, adminOnly, getSales);
+router.get('/', protect, allowRoles('admin', 'manager'), getSales);
 router.get('/my', protect, getMySales);
 router.get('/:id', protect, getSaleById);
-router.put('/:id/status', protect, adminOnly, updateSaleStatus);
+router.get('/:id/invoice', protect, getSaleInvoicePdf);
+router.put('/:id/status', protect, allowRoles('admin', 'manager'), updateSaleStatus);
+router.put('/:id/refund', protect, allowRoles('admin', 'manager'), refundSale);
 
 module.exports = router;

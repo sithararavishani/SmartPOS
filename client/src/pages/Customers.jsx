@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Trash2, Receipt } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useDebounce from '../utils/useDebounce';
+import Pagination from '../components/Pagination';
 
 const emptyForm = {
   name: '',
@@ -10,10 +12,14 @@ const emptyForm = {
   address: '',
 };
 
+const PAGE_SIZE = 10;
+
 const Customers = () => {
   const { user } = useAuth();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -97,9 +103,15 @@ const Customers = () => {
     }
   };
 
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
   const filtered = customers.filter((c) =>
-    c.name?.toLowerCase().includes(search.toLowerCase())
+    c.name?.toLowerCase().includes(debouncedSearch.toLowerCase())
   );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   if (loading) {
     return <div className="p-6 text-slate-500">Loading customers...</div>;
@@ -147,14 +159,14 @@ const Customers = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {paginated.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-8 text-center text-slate-500">
                     No customers found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((c) => (
+                paginated.map((c) => (
                   <tr
                     key={c._id}
                     className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
@@ -209,6 +221,11 @@ const Customers = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       {showModal && (
