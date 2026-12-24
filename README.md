@@ -22,9 +22,11 @@ SmartPOS unifies administrators, store managers, and cashiers into a streamlined
 
 ## 🌐 Live Links & Demo
 
-- **Frontend Live URL:** `Coming soon (Vercel)` · Local: `http://localhost:5174`
-- **Backend API URL:** `Coming soon (Render)` · Local: `http://localhost:5000`
-- **Swagger API Docs:** Local: `http://localhost:5000/api/docs`
+- **Frontend Live URL:** https://smart-pos-umber-psi.vercel.app
+- **Backend API URL:** https://smartpos-lehn.onrender.com
+- **Swagger API Docs:** https://smartpos-lehn.onrender.com/api/docs
+- **Demo Video (60 sec):** _Coming soon_
+- **Postman Collection:** [SmartPOS.postman_collection.json](SmartPOS.postman_collection.json)
 
 ### 🔑 Demo Credentials
 
