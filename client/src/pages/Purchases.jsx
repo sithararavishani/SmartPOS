@@ -100,13 +100,19 @@ const Purchases = () => {
   };
 
   if (loading) {
-    return <div className="p-6 text-slate-500">Loading purchases...</div>;
+    return (
+      <div className="p-6 text-slate-500 dark:text-slate-400">
+        Loading purchases...
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-800">Purchases</h2>
+        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
+          Purchases
+        </h2>
         <button
           onClick={openModal}
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium shadow-sm transition-colors"
@@ -117,7 +123,7 @@ const Purchases = () => {
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+        <div className="p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-sm">
           {error}
         </div>
       )}
@@ -126,7 +132,7 @@ const Purchases = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-medium">
+              <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
                 <th className="py-3 px-4">Supplier</th>
                 <th className="py-3 px-4">Items Count</th>
                 <th className="py-3 px-4">Total Amount</th>
@@ -136,7 +142,10 @@ const Purchases = () => {
             <tbody>
               {purchases.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-8 text-center text-slate-500">
+                  <td
+                    colSpan="4"
+                    className="py-8 text-center text-slate-500 dark:text-slate-400"
+                  >
                     No purchases found.
                   </td>
                 </tr>
@@ -144,18 +153,18 @@ const Purchases = () => {
                 purchases.map((p) => (
                   <tr
                     key={p._id}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                    className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors"
                   >
-                    <td className="py-3 px-4 font-medium text-slate-800">
+                    <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-100">
                       {p.supplier?.name || '-'}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {p.items?.length || 0}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
+                    <td className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">
                       ${Number(p.totalAmount).toFixed(2)}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {new Date(p.purchaseDate || p.createdAt).toLocaleDateString()}
                     </td>
                   </tr>

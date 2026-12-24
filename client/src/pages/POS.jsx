@@ -8,6 +8,7 @@ import {
   Trash2,
   ShoppingCart,
   ScanBarcode,
+  X,
 } from 'lucide-react';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -18,6 +19,9 @@ const POS = () => {
   const [search, setSearch] = useState('');
   const [barcode, setBarcode] = useState('');
   const [customerId, setCustomerId] = useState('');
+  const [customerQuery, setCustomerQuery] = useState('');
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(0);
   const [discount, setDiscount] = useState(0);
   const [redeemPoints, setRedeemPoints] = useState(0);
   const [tax, setTax] = useState(0);
@@ -320,25 +324,143 @@ const POS = () => {
         )}
 
         <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-sm">
-          <div>
+          <div className="relative">
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Customer (Optional)
             </label>
-            <select
-              value={customerId}
-              onChange={(e) => {
-                setCustomerId(e.target.value);
-                setRedeemPoints(0);
-              }}
-              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">Walk-in Customer</option>
-              {customers.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name} ({c.loyaltyPoints ?? 0} pts)
-                </option>
-              ))}
-            </select>
+            {selectedCustomer ? (
+              <div className="flex items-center justify-between px-3 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50/60 dark:bg-indigo-500/15 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                    {selectedCustomer.name}{' '}
+                    <span className="text-xs font-normal text-indigo-600 dark:text-indigo-300">
+                      ({selectedCustomer.loyaltyPoints ?? 0} pts)
+                    </span>
+                  </p>
+                  {selectedCustomer.phone && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {selectedCustomer.phone}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerId('');
+                    setCustomerQuery('');
+                    setRedeemPoints(0);
+                  }}
+                  aria-label="Clear customer"
+                  className="p-1 text-slate-500 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              (() => {
+                const q = customerQuery.trim().toLowerCase();
+                const matchingCustomers = customers.filter(
+                  (c) =>
+                    c.name?.toLowerCase().includes(q) ||
+                    c.phone?.toLowerCase().includes(q)
+                );
+                const options = [
+                  { _id: '', name: 'Walk-in Customer', isWalkIn: true },
+                  ...matchingCustomers,
+                ];
+
+                const selectOption = (opt) => {
+                  setCustomerId(opt._id);
+                  setRedeemPoints(0);
+                  setCustomerQuery('');
+                  setCustomerDropdownOpen(false);
+                  setHighlightedIdx(0);
+                };
+
+                return (
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={customerQuery}
+                      onFocus={() => setCustomerDropdownOpen(true)}
+                      onBlur={() =>
+                        setTimeout(() => setCustomerDropdownOpen(false), 150)
+                      }
+                      onChange={(e) => {
+                        setCustomerQuery(e.target.value);
+                        setCustomerDropdownOpen(true);
+                        setHighlightedIdx(0);
+                      }}
+                      onKeyDown={(e) => {
+                        if (!customerDropdownOpen) {
+                          if (e.key === 'ArrowDown') {
+                            setCustomerDropdownOpen(true);
+                          }
+                          return;
+                        }
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setHighlightedIdx((prev) =>
+                            Math.min(prev + 1, options.length - 1)
+                          );
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setHighlightedIdx((prev) => Math.max(prev - 1, 0));
+                        } else if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (options[highlightedIdx]) {
+                            selectOption(options[highlightedIdx]);
+                          }
+                        } else if (e.key === 'Escape') {
+                          setCustomerDropdownOpen(false);
+                        }
+                      }}
+                      placeholder="Search customer by name or phone..."
+                      className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    {customerDropdownOpen && (
+                      <div className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg">
+                        {options.map((opt, idx) => (
+                          <button
+                            key={opt._id || 'walk-in'}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => selectOption(opt)}
+                            className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+                              idx === highlightedIdx
+                                ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
+                                : 'text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {opt.isWalkIn ? (
+                              <span className="font-medium">
+                                Walk-in Customer
+                              </span>
+                            ) : (
+                              <div>
+                                <p className="font-medium">
+                                  {opt.name} ({opt.loyaltyPoints ?? 0} pts)
+                                </p>
+                                {opt.phone && (
+                                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {opt.phone}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                        {matchingCustomers.length === 0 && q && (
+                          <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                            No customer found
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
+            )}
           </div>
 
           {selectedCustomer && (selectedCustomer.loyaltyPoints || 0) > 0 && (
