@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../services/api';
 
 const Categories = () => {
@@ -9,6 +10,7 @@ const Categories = () => {
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const fetchCategories = async () => {
     try {
@@ -29,21 +31,57 @@ const Categories = () => {
     setEditingId(null);
     setName('');
     setDescription('');
+    setFieldErrors({});
+  };
+
+  const validate = () => {
+    const errs = {};
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      errs.name = 'Category name is required';
+    } else if (trimmedName.length < 2 || trimmedName.length > 50) {
+      errs.name = 'Name must be 2-50 characters';
+    } else if (!/^[A-Za-z0-9\s-]+$/.test(trimmedName)) {
+      errs.name = 'Letters, numbers, spaces, and hyphens only';
+    }
+    const trimmedDesc = description.trim();
+    if (trimmedDesc.length > 200) {
+      errs.description = 'Description must be at most 200 characters';
+    } else if (trimmedDesc && !/^[A-Za-z0-9\s,.\-]+$/.test(trimmedDesc)) {
+      errs.description = 'No special symbols allowed';
+    }
+    return errs;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const errs = validate();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      toast.error(Object.values(errs)[0]);
+      return;
+    }
     try {
       if (editingId) {
-        await api.put(`/categories/${editingId}`, { name, description });
+        await api.put(`/categories/${editingId}`, {
+          name: name.trim(),
+          description: description.trim(),
+        });
+        toast.success('Category updated');
       } else {
-        await api.post('/categories', { name, description });
+        await api.post('/categories', {
+          name: name.trim(),
+          description: description.trim(),
+        });
+        toast.success('Category created');
       }
       resetForm();
       await fetchCategories();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save category.');
+      const msg = err.response?.data?.message || 'Failed to save category.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -51,6 +89,7 @@ const Categories = () => {
     setEditingId(cat._id);
     setName(cat.name || '');
     setDescription(cat.description || '');
+    setFieldErrors({});
   };
 
   const handleDelete = async (id) => {
@@ -58,9 +97,12 @@ const Categories = () => {
     setError('');
     try {
       await api.delete(`/categories/${id}`);
+      toast.success('Category deleted');
       await fetchCategories();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete category.');
+      const msg = err.response?.data?.message || 'Failed to delete category.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -78,34 +120,56 @@ const Categories = () => {
 
       <form
         onSubmit={handleSubmit}
-        className="card p-5 flex flex-wrap gap-3 items-end"
+        noValidate
+        className="card p-5 flex flex-wrap gap-3 items-start"
       >
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Name
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            Name *
           </label>
           <input
             type="text"
-            required
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value.replace(/[^A-Za-z0-9\s-]/g, ''));
+              setFieldErrors((prev) => ({ ...prev, name: undefined }));
+            }}
             placeholder="Category name"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+              fieldErrors.name
+                ? 'border-red-500'
+                : 'border-slate-200 dark:border-slate-700'
+            }`}
           />
+          {fieldErrors.name && (
+            <p className="text-xs text-red-600 mt-1">{fieldErrors.name}</p>
+          )}
         </div>
         <div className="flex-1 min-w-[240px]">
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
             Description
           </label>
           <input
             type="text"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value.replace(/[^A-Za-z0-9\s,.\-]/g, ''));
+              setFieldErrors((prev) => ({ ...prev, description: undefined }));
+            }}
             placeholder="Optional description"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+              fieldErrors.description
+                ? 'border-red-500'
+                : 'border-slate-200 dark:border-slate-700'
+            }`}
           />
+          {fieldErrors.description && (
+            <p className="text-xs text-red-600 mt-1">
+              {fieldErrors.description}
+            </p>
+          )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 pt-6">
           <button
             type="submit"
             className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
@@ -116,7 +180,7 @@ const Categories = () => {
             <button
               type="button"
               onClick={resetForm}
-              className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               Cancel
             </button>
@@ -128,7 +192,7 @@ const Categories = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-medium">
+              <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium">
                 <th className="py-3 px-4">Name</th>
                 <th className="py-3 px-4">Description</th>
                 <th className="py-3 px-4">Actions</th>
@@ -145,12 +209,12 @@ const Categories = () => {
                 categories.map((cat) => (
                   <tr
                     key={cat._id}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                    className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                   >
-                    <td className="py-3 px-4 font-medium text-slate-800">
+                    <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-100">
                       {cat.name}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {cat.description || '-'}
                     </td>
                     <td className="py-3 px-4">

@@ -29,7 +29,7 @@ describe('Role-Based Access Control Tests', () => {
     const sup = await request(app)
       .post('/api/suppliers')
       .set('Authorization', `Bearer ${managerToken}`)
-      .send({ name: 'Global Supply' });
+      .send({ name: 'Global Supply', phone: '0771234567' });
     expect(sup.statusCode).toBe(201);
 
     const sales = await request(app)

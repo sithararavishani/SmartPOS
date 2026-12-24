@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, Receipt } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  Receipt,
+  AlertCircle,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useDebounce from '../utils/useDebounce';
@@ -14,6 +22,41 @@ const emptyForm = {
 
 const PAGE_SIZE = 10;
 
+const validateCustomerForm = (form) => {
+  const errors = {};
+  const name = (form.name || '').trim();
+  if (!name) {
+    errors.name = 'Customer name is required';
+  } else if (name.length < 2 || name.length > 100) {
+    errors.name = 'Name must be between 2 and 100 characters';
+  } else if (!/^[A-Za-z0-9\s]+$/.test(name)) {
+    errors.name = 'Letters, numbers, and spaces only';
+  }
+
+  const phone = (form.phone || '').trim();
+  if (!phone) {
+    errors.phone = 'Phone number is required';
+  } else if (!/^[0-9]{10}$/.test(phone)) {
+    errors.phone = 'Phone must be exactly 10 digits';
+  }
+
+  const email = (form.email || '').trim();
+  if (!email) {
+    errors.email = 'Email is required';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Please enter a valid email';
+  }
+
+  const address = (form.address || '').trim();
+  if (!address) {
+    errors.address = 'Address is required';
+  } else if (address.length > 200) {
+    errors.address = 'Address must be at most 200 characters';
+  }
+
+  return errors;
+};
+
 const Customers = () => {
   const { user } = useAuth();
   const [customers, setCustomers] = useState([]);
@@ -22,9 +65,11 @@ const Customers = () => {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [formErrors, setFormErrors] = useState({});
 
   const [salesModalOpen, setSalesModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -45,9 +90,15 @@ const Customers = () => {
     fetchCustomers();
   }, []);
 
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setFormErrors({});
+    setModalError('');
     setShowModal(true);
   };
 
@@ -59,22 +110,47 @@ const Customers = () => {
       email: customer.email || '',
       address: customer.address || '',
     });
+    setFormErrors({});
+    setModalError('');
     setShowModal(true);
+  };
+
+  const handleFieldChange = (field, value) => {
+    let cleaned = value;
+    if (field === 'phone') {
+      cleaned = value.replace(/[^0-9]/g, '').slice(0, 10);
+    } else if (field === 'name') {
+      cleaned = value.replace(/[^A-Za-z0-9\s]/g, '');
+    }
+    setForm((prev) => ({ ...prev, [field]: cleaned }));
+    setFormErrors((prev) => ({ ...prev, [field]: undefined }));
+    setModalError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setModalError('');
+
+    const errs = validateCustomerForm(form);
+    if (Object.keys(errs).length > 0) {
+      setFormErrors(errs);
+      return;
+    }
+
     try {
       if (editingId) {
         await api.put(`/customers/${editingId}`, form);
+        toast.success('Customer updated');
       } else {
         await api.post('/customers', form);
+        toast.success('Customer created');
       }
       setShowModal(false);
       await fetchCustomers();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save customer.');
+      const msg = err.response?.data?.message || 'Failed to save customer.';
+      setModalError(msg);
+      toast.error(msg);
     }
   };
 
@@ -83,9 +159,12 @@ const Customers = () => {
     setError('');
     try {
       await api.delete(`/customers/${id}`);
+      toast.success('Customer deleted');
       await fetchCustomers();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete customer.');
+      const msg = err.response?.data?.message || 'Failed to delete customer.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -102,10 +181,6 @@ const Customers = () => {
       );
     }
   };
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
 
   const filtered = customers.filter((c) =>
     c.name?.toLowerCase().includes(debouncedSearch.toLowerCase())
@@ -234,53 +309,97 @@ const Customers = () => {
             <h3 className="text-lg font-bold text-slate-800 mb-4">
               {editingId ? 'Edit Customer' : 'Add Customer'}
             </h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {modalError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+                {modalError}
+              </div>
+            )}
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Name
+                  Name *
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 ${
+                    formErrors.name
+                      ? 'border-red-400 bg-red-50/40 focus:ring-red-200'
+                      : 'border-slate-200 focus:ring-indigo-500'
+                  }`}
                 />
+                {formErrors.name && (
+                  <p className="flex items-center gap-1 text-xs font-medium text-red-600 mt-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formErrors.name}</span>
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Phone
+                  Phone * (10 digits)
                 </label>
                 <input
                   type="text"
+                  maxLength={10}
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onChange={(e) => handleFieldChange('phone', e.target.value)}
+                  placeholder="0771234567"
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 ${
+                    formErrors.phone
+                      ? 'border-red-400 bg-red-50/40 focus:ring-red-200'
+                      : 'border-slate-200 focus:ring-indigo-500'
+                  }`}
                 />
+                {formErrors.phone && (
+                  <p className="flex items-center gap-1 text-xs font-medium text-red-600 mt-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formErrors.phone}</span>
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Email
+                  Email *
                 </label>
                 <input
                   type="email"
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onChange={(e) => handleFieldChange('email', e.target.value)}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 ${
+                    formErrors.email
+                      ? 'border-red-400 bg-red-50/40 focus:ring-red-200'
+                      : 'border-slate-200 focus:ring-indigo-500'
+                  }`}
                 />
+                {formErrors.email && (
+                  <p className="flex items-center gap-1 text-xs font-medium text-red-600 mt-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formErrors.email}</span>
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Address
+                  Address *
                 </label>
                 <input
                   type="text"
                   value={form.address}
-                  onChange={(e) =>
-                    setForm({ ...form, address: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onChange={(e) => handleFieldChange('address', e.target.value)}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 ${
+                    formErrors.address
+                      ? 'border-red-400 bg-red-50/40 focus:ring-red-200'
+                      : 'border-slate-200 focus:ring-indigo-500'
+                  }`}
                 />
+                {formErrors.address && (
+                  <p className="flex items-center gap-1 text-xs font-medium text-red-600 mt-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formErrors.address}</span>
+                  </p>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button

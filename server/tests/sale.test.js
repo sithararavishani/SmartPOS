@@ -7,6 +7,11 @@ describe('Sale API Tests', () => {
   test('Cashier creates sale, stock decreases, invoiceNo generated, and refund restores stock', async () => {
     const { adminToken, managerToken, cashierToken } = await seedUsers();
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Displays' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -17,6 +22,7 @@ describe('Sale API Tests', () => {
         costPrice: 120,
         stock: 10,
         minStock: 2,
+        category: catRes.body._id,
       });
     const productId = prodRes.body._id;
 
@@ -59,10 +65,23 @@ describe('Sale API Tests', () => {
   test('Admin/Manager can cancel a sale', async () => {
     const { adminToken, cashierToken } = await seedUsers();
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Stands' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'Stand', sku: 'ST-1', price: 30, stock: 10 });
+      .send({
+        name: 'Stand',
+        sku: 'ST-1',
+        price: 30,
+        costPrice: 15,
+        stock: 10,
+        minStock: 2,
+        category: catRes.body._id,
+      });
 
     const saleRes = await request(app)
       .post('/api/sales')
@@ -82,10 +101,23 @@ describe('Sale API Tests', () => {
   test('Sale with insufficient stock returns 400', async () => {
     const { adminToken, cashierToken } = await seedUsers();
 
+    const catRes = await request(app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Storage' });
+
     const prodRes = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: 'USB Drive', sku: 'USB-1', price: 15, stock: 2 });
+      .send({
+        name: 'USB Drive',
+        sku: 'USB-1',
+        price: 15,
+        costPrice: 8,
+        stock: 2,
+        minStock: 1,
+        category: catRes.body._id,
+      });
 
     const saleRes = await request(app)
       .post('/api/sales')
