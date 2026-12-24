@@ -189,7 +189,11 @@ const Customers = () => {
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   if (loading) {
-    return <div className="p-6 text-slate-500">Loading customers...</div>;
+    return (
+      <div className="p-6 text-slate-500 dark:text-slate-400">
+        Loading customers...
+      </div>
+    );
   }
 
   return (
@@ -202,7 +206,7 @@ const Customers = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search customers by name..."
-            className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
         <button
@@ -224,7 +228,7 @@ const Customers = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-medium">
+              <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
                 <th className="py-3 px-4">Name</th>
                 <th className="py-3 px-4">Phone</th>
                 <th className="py-3 px-4">Email</th>
@@ -236,7 +240,10 @@ const Customers = () => {
             <tbody>
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="py-8 text-center text-slate-500">
+                  <td
+                    colSpan="6"
+                    className="py-8 text-center text-slate-500 dark:text-slate-400"
+                  >
                     No customers found.
                   </td>
                 </tr>
@@ -244,22 +251,22 @@ const Customers = () => {
                 paginated.map((c) => (
                   <tr
                     key={c._id}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                    className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors"
                   >
-                    <td className="py-3 px-4 font-medium text-slate-800">
+                    <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-100">
                       {c.name}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {c.phone || '-'}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {c.email || '-'}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                       {c.address || '-'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2.5 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-full">
+                      <span className="px-2.5 py-0.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 rounded-full">
                         {c.loyaltyPoints ?? 0} pts
                       </span>
                     </td>
@@ -267,14 +274,14 @@ const Customers = () => {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleViewSales(c)}
-                          className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                          className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 rounded-lg transition-colors"
                           title="View Sales"
                         >
                           <Receipt className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => openEditModal(c)}
-                          className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          className="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 rounded-lg transition-colors"
                           title="Edit"
                         >
                           <Pencil className="w-4 h-4" />
@@ -282,7 +289,7 @@ const Customers = () => {
                         {user?.role === 'admin' && (
                           <button
                             onClick={() => handleDelete(c._id)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition-colors"
                             title="Delete"
                           >
                             <Trash2 className="w-4 h-4" />

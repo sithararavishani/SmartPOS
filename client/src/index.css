@@ -7,6 +7,12 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     @apply bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100;
   }
+
+  input,
+  select,
+  textarea {
+    @apply text-slate-800 placeholder-slate-400;
+  }
 }
 
 @layer components {
