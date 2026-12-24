@@ -4,12 +4,12 @@ const {
   getPurchases,
   getPurchaseById,
 } = require('../controllers/purchaseController');
-const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { protect, allowRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.get('/', protect, adminOnly, getPurchases);
-router.get('/:id', protect, adminOnly, getPurchaseById);
-router.post('/', protect, adminOnly, createPurchase);
+router.get('/', protect, allowRoles('admin', 'manager'), getPurchases);
+router.get('/:id', protect, allowRoles('admin', 'manager'), getPurchaseById);
+router.post('/', protect, allowRoles('admin', 'manager'), createPurchase);
 
 module.exports = router;

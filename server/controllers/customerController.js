@@ -1,9 +1,11 @@
 const Customer = require('../models/Customer');
 const Sale = require('../models/Sale');
+const logAudit = require('../utils/logAudit');
 
 const createCustomer = async (req, res) => {
   try {
     const customer = await Customer.create(req.body);
+    await logAudit(req, 'CREATE', 'Customer', customer._id, `Created customer ${customer.name}`);
     res.status(201).json(customer);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -25,6 +27,7 @@ const getCustomerById = async (req, res) => {
     if (!customer) {
       return res.status(404).json({ message: 'Customer not found' });
     }
+    await logAudit(req, 'UPDATE', 'Customer', customer._id, `Updated customer ${customer.name}`);
     res.json(customer);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -40,6 +43,7 @@ const updateCustomer = async (req, res) => {
     if (!customer) {
       return res.status(404).json({ message: 'Customer not found' });
     }
+    await logAudit(req, 'UPDATE', 'Customer', customer._id, `Updated customer ${customer.name}`);
     res.json(customer);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -52,6 +56,7 @@ const deleteCustomer = async (req, res) => {
     if (!customer) {
       return res.status(404).json({ message: 'Customer not found' });
     }
+    await logAudit(req, 'DELETE', 'Customer', customer._id, `Deleted customer ${customer.name}`);
     res.json({ message: 'Customer deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message });

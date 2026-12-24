@@ -5,13 +5,13 @@ const {
   updateCategory,
   deleteCategory,
 } = require('../controllers/categoryController');
-const { protect, adminOnly } = require('../middleware/authMiddleware');
+const { protect, allowRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.get('/', getCategories);
-router.post('/', protect, adminOnly, createCategory);
-router.put('/:id', protect, adminOnly, updateCategory);
-router.delete('/:id', protect, adminOnly, deleteCategory);
+router.post('/', protect, allowRoles('admin', 'manager'), createCategory);
+router.put('/:id', protect, allowRoles('admin', 'manager'), updateCategory);
+router.delete('/:id', protect, allowRoles('admin', 'manager'), deleteCategory);
 
 module.exports = router;

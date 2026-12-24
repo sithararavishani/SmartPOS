@@ -1,8 +1,11 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import RoleRoute from './components/RoleRoute';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -17,11 +20,20 @@ import POS from './pages/POS';
 import Sales from './pages/Sales';
 import Reports from './pages/Reports';
 import Invoice from './pages/Invoice';
+import AuditLogs from './pages/AuditLogs';
+import Settings from './pages/Settings';
 
 function App() {
+  useEffect(() => {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
   return (
     <AuthProvider>
       <CartProvider>
+        <Toaster position="top-right" />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -40,41 +52,41 @@ function App() {
             <Route
               path="/products"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Products />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/categories"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Categories />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/suppliers"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Suppliers />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="/purchases"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Purchases />
                   </Layout>
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
@@ -110,9 +122,29 @@ function App() {
             <Route
               path="/reports"
               element={
-                <AdminRoute>
+                <RoleRoute allow={['admin', 'manager']}>
                   <Layout>
                     <Reports />
+                  </Layout>
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <RoleRoute allow={['admin', 'manager']}>
+                  <Layout>
+                    <Settings />
+                  </Layout>
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/audit-logs"
+              element={
+                <AdminRoute>
+                  <Layout>
+                    <AuditLogs />
                   </Layout>
                 </AdminRoute>
               }

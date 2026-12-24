@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
+import toast from 'react-hot-toast';
+import {
+  Search,
+  Plus,
+  Minus,
+  Trash2,
+  ShoppingCart,
+  ScanBarcode,
+} from 'lucide-react';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
 
@@ -8,13 +16,20 @@ const POS = () => {
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
+  const [barcode, setBarcode] = useState('');
   const [customerId, setCustomerId] = useState('');
   const [discount, setDiscount] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(0);
   const [tax, setTax] = useState(0);
+  const [taxRate, setTaxRate] = useState(0);
+  const [currencySymbol, setCurrencySymbol] = useState('$');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const barcodeRef = useRef(null);
+  const searchRef = useRef(null);
 
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, total } =
     useCart();
@@ -23,12 +38,15 @@ const POS = () => {
   useEffect(() => {
     const init = async () => {
       try {
-        const [prodRes, custRes] = await Promise.all([
+        const [prodRes, custRes, setRes] = await Promise.all([
           api.get('/products'),
           api.get('/customers'),
+          api.get('/settings').catch(() => ({ data: { taxRate: 0, currencySymbol: '$' } })),
         ]);
         setProducts(prodRes.data);
         setCustomers(custRes.data);
+        setTaxRate(Number(setRes.data?.taxRate || 0));
+        setCurrencySymbol(setRes.data?.currencySymbol || '$');
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load POS data.');
       } finally {
@@ -37,6 +55,54 @@ const POS = () => {
     };
     init();
   }, []);
+
+  useEffect(() => {
+    if (taxRate > 0) {
+      setTax(Number(((total * taxRate) / 100).toFixed(2)));
+    }
+  }, [total, taxRate]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        barcodeRef.current?.focus();
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        handleCompleteSale();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const handleBarcodeScan = async (e) => {
+    e.preventDefault();
+    const code = barcode.trim();
+    if (!code) return;
+    setError('');
+    try {
+      const { data } = await api.get(
+        `/products?barcode=${encodeURIComponent(code)}`
+      );
+      if (!data || data.length === 0) {
+        setError(`No product found with barcode "${code}".`);
+        return;
+      }
+      const match = data[0];
+      if (match.stock <= 0) {
+        setError(`"${match.name}" is out of stock.`);
+        return;
+      }
+      addToCart(match);
+      setBarcode('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Barcode lookup failed.');
+    }
+  };
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -52,9 +118,11 @@ const POS = () => {
     }
   };
 
+  const selectedCustomer = customers.find((c) => c._id === customerId);
+
   const finalTotal = Math.max(
     0,
-    total - Number(discount || 0) + Number(tax || 0)
+    total - Number(discount || 0) - Number(redeemPoints || 0) + Number(tax || 0)
   );
 
   const handleCompleteSale = async () => {
@@ -70,47 +138,79 @@ const POS = () => {
         })),
         customer: customerId || undefined,
         discount: Number(discount || 0),
+        redeemPoints: Number(redeemPoints || 0),
         tax: Number(tax || 0),
         paymentMethod,
       });
       clearCart();
+      toast.success(`Sale ${data.invoiceNo} completed!`);
       navigate(`/invoice/${data._id}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to complete sale.');
+      const msg = err.response?.data?.message || 'Failed to complete sale.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   if (loading) {
-    return <div className="p-6 text-slate-500">Loading POS...</div>;
+    return (
+      <div className="p-6 text-slate-500 dark:text-slate-400">
+        Loading POS...
+      </div>
+    );
   }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Panel: Products */}
       <div className="lg:col-span-7 space-y-4">
-        <form onSubmit={handleSearch} className="flex gap-2">
+        {/* Barcode Scanner Input */}
+        <form onSubmit={handleBarcodeScan} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <ScanBarcode className="w-4 h-4 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              ref={barcodeRef}
               type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search product by name..."
-              className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              autoFocus
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              placeholder="[F1] Scan or enter barcode and press Enter..."
+              className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-medium hover:bg-slate-900"
+            className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700"
+          >
+            Scan
+          </button>
+        </form>
+
+        {/* Name Search */}
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="[F2] Search product by name..."
+              className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-100"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2.5 bg-slate-800 dark:bg-slate-700 text-white rounded-xl text-sm font-medium hover:bg-slate-900"
           >
             Search
           </button>
         </form>
 
         {error && (
-          <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+          <div className="p-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-sm">
             {error}
           </div>
         )}
@@ -122,19 +222,23 @@ const POS = () => {
               type="button"
               onClick={() => addToCart(p)}
               disabled={p.stock <= 0}
-              className="card p-4 text-left hover:border-indigo-300 hover:shadow-md transition-all disabled:opacity-50"
+              className="card p-4 text-left hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-md transition-all disabled:opacity-50"
             >
-              <p className="font-semibold text-slate-800 truncate">{p.name}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{p.sku}</p>
+              <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                {p.name}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {p.sku}
+              </p>
               <div className="mt-3 flex items-center justify-between">
-                <span className="font-bold text-indigo-600">
+                <span className="font-bold text-indigo-600 dark:text-indigo-400">
                   ${Number(p.price).toFixed(2)}
                 </span>
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full ${
                     p.stock <= p.minStock
-                      ? 'bg-red-50 text-red-700'
-                      : 'bg-emerald-50 text-emerald-700'
+                      ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300'
+                      : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
                   {p.stock} left
@@ -147,16 +251,18 @@ const POS = () => {
 
       {/* Right Panel: Sticky Cart */}
       <div className="lg:col-span-5 card p-5 sticky top-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
-            <ShoppingCart className="w-5 h-5 text-indigo-600" />
-            <h3 className="font-bold text-slate-800">Current Cart</h3>
+            <ShoppingCart className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <h3 className="font-bold text-slate-800 dark:text-slate-100">
+              Current Cart
+            </h3>
           </div>
           {cart.length > 0 && (
             <button
               type="button"
               onClick={clearCart}
-              className="text-xs text-red-600 hover:underline"
+              className="text-xs text-red-600 dark:text-red-400 hover:underline"
             >
               Clear
             </button>
@@ -164,21 +270,21 @@ const POS = () => {
         </div>
 
         {cart.length === 0 ? (
-          <p className="text-sm text-slate-500 py-6 text-center">
-            Cart is empty. Click a product to add.
+          <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+            Cart is empty. Click a product or scan a barcode.
           </p>
         ) : (
           <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
             {cart.map((item) => (
               <div
                 key={item._id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 text-sm"
+                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-sm"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-slate-800 truncate">
+                  <p className="font-medium text-slate-800 dark:text-slate-100 truncate">
                     {item.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     ${Number(item.price).toFixed(2)} each
                   </p>
                 </div>
@@ -186,7 +292,7 @@ const POS = () => {
                   <button
                     type="button"
                     onClick={() => updateQuantity(item._id, item.quantity - 1)}
-                    className="p-1 rounded bg-white border border-slate-200 hover:bg-slate-100"
+                    className="p-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100"
                   >
                     <Minus className="w-3 h-3" />
                   </button>
@@ -196,7 +302,7 @@ const POS = () => {
                   <button
                     type="button"
                     onClick={() => updateQuantity(item._id, item.quantity + 1)}
-                    className="p-1 rounded bg-white border border-slate-200 hover:bg-slate-100"
+                    className="p-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100"
                   >
                     <Plus className="w-3 h-3" />
                   </button>
@@ -204,7 +310,7 @@ const POS = () => {
                 <button
                   type="button"
                   onClick={() => removeFromCart(item._id)}
-                  className="p-1 text-red-600 hover:bg-red-50 rounded"
+                  className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -213,28 +319,47 @@ const POS = () => {
           </div>
         )}
 
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+        <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-sm">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Customer (Optional)
             </label>
             <select
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              onChange={(e) => {
+                setCustomerId(e.target.value);
+                setRedeemPoints(0);
+              }}
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Walk-in Customer</option>
               {customers.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.name}
+                  {c.name} ({c.loyaltyPoints ?? 0} pts)
                 </option>
               ))}
             </select>
           </div>
 
+          {selectedCustomer && (selectedCustomer.loyaltyPoints || 0) > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-indigo-600 dark:text-indigo-400 mb-1">
+                Redeem Loyalty Points (Available: {selectedCustomer.loyaltyPoints}, 1 pt = {currencySymbol}1)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max={selectedCustomer.loyaltyPoints}
+                value={redeemPoints}
+                onChange={(e) => setRedeemPoints(e.target.value)}
+                className="w-full px-3 py-2 border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Discount ($)
               </label>
               <input
@@ -243,11 +368,11 @@ const POS = () => {
                 step="0.01"
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Tax ($)
               </label>
               <input
@@ -256,13 +381,13 @@ const POS = () => {
                 step="0.01"
                 value={tax}
                 onChange={(e) => setTax(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">
+            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               Payment Method
             </label>
             <div className="flex gap-4">
@@ -286,14 +411,16 @@ const POS = () => {
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 space-y-1.5 text-sm">
-          <div className="flex justify-between text-slate-500">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-sm">
+          <div className="flex justify-between text-slate-500 dark:text-slate-400">
             <span>Subtotal</span>
             <span>${total.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-base font-bold text-slate-800">
+          <div className="flex justify-between text-base font-bold text-slate-800 dark:text-slate-100">
             <span>Total</span>
-            <span className="text-indigo-600">${finalTotal.toFixed(2)}</span>
+            <span className="text-indigo-600 dark:text-indigo-400">
+              ${finalTotal.toFixed(2)}
+            </span>
           </div>
         </div>
 
@@ -303,7 +430,7 @@ const POS = () => {
           disabled={cart.length === 0 || submitting}
           className="w-full py-2.5 px-4 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
         >
-          {submitting ? 'Processing...' : 'Complete Sale'}
+          {submitting ? 'Processing...' : 'Complete Sale [F9]'}
         </button>
       </div>
     </div>
